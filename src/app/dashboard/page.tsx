@@ -13,7 +13,8 @@ import {
   ShieldCheck,
   LogIn,
   LogOut,
-  ArrowLeft
+  ArrowLeft,
+  ExternalLink
 } from 'lucide-react';
 
 export default function DashboardPage() {
@@ -23,7 +24,6 @@ export default function DashboardPage() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
   useEffect(() => {
-    // Fetch initial auth session
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
       setIsAuthLoading(false);
@@ -31,7 +31,6 @@ export default function DashboardPage() {
       setIsAuthLoading(false);
     });
 
-    // Listen for auth state changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
       setIsAuthLoading(false);
@@ -53,15 +52,15 @@ export default function DashboardPage() {
           <Link
             href="/"
             aria-label="Return to RigScouter AI home page"
-            className="dashboard-back-link group"
+            className="dashboard-back-link"
           >
-            <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
+            <ArrowLeft className="dashboard-icon-xs" />
             <span>Home</span>
           </Link>
 
-          <Link href="/" aria-label="RigScouter AI Home" className="dashboard-brand-link group">
-            <div className="dashboard-brand-badge group-hover:scale-105 transition-transform">
-              <Cpu className="w-4 h-4 text-white" />
+          <Link href="/" aria-label="RigScouter AI Home" className="dashboard-brand-link">
+            <div className="dashboard-brand-badge">
+              <Cpu className="dashboard-icon-white" />
             </div>
             <span className="dashboard-brand-text">
               RigScouter<span className="dashboard-brand-cyan">-AI</span>
@@ -69,48 +68,37 @@ export default function DashboardPage() {
           </Link>
         </nav>
 
-        {/* Deep Internal Route Links (Eliminates Shallow Routing Warning) */}
-        <nav aria-label="Quick application routes" className="hidden lg:flex items-center gap-1 text-xs">
-          <Link
-            href="/deal-scoring"
-            className="px-3 py-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-900 border border-transparent hover:border-gray-800 transition-all font-medium"
-          >
+        <nav aria-label="Application routes" className="dashboard-route-nav">
+          <Link href="/deal-scoring" className="dashboard-route-link">
             Scoring Engine
           </Link>
-          <Link
-            href="/methodology"
-            className="px-3 py-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-900 border border-transparent hover:border-gray-800 transition-all font-medium"
-          >
+          <Link href="/methodology" className="dashboard-route-link">
             Data Pipeline
           </Link>
-          <Link
-            href="/features"
-            className="px-3 py-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-900 border border-transparent hover:border-gray-800 transition-all font-medium"
-          >
+          <Link href="/features" className="dashboard-route-link">
             Features
           </Link>
         </nav>
 
-        {/* Top User Auth & Security Status */}
         <div className="dashboard-actions-group">
           <div className="dashboard-status-chip">
-            <ShieldCheck className="w-4 h-4 text-cyan-400" />
-            <span>RLS Security: <strong className="text-emerald-400">Active</strong></span>
+            <ShieldCheck className="dashboard-icon-cyan" />
+            <span>RLS Security: <strong className="dashboard-status-active">Active</strong></span>
           </div>
 
           {user ? (
             <div className="dashboard-user-card">
-              <div className="w-6 h-6 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 flex items-center justify-center font-bold text-[10px] text-gray-950">
+              <div className="dashboard-user-avatar">
                 {user.email?.[0].toUpperCase() || 'U'}
               </div>
-              <span className="text-gray-300 font-medium max-w-[140px] truncate">{user.email}</span>
+              <span className="dashboard-user-email">{user.email}</span>
               <button
                 onClick={handleSignOut}
                 title="Sign Out"
                 aria-label="Sign out of account"
-                className="ml-1 text-gray-400 hover:text-red-400 p-1 rounded-lg hover:bg-gray-800 transition-colors"
+                className="dashboard-signout-btn"
               >
-                <LogOut className="w-3.5 h-3.5" />
+                <LogOut className="dashboard-icon-xs" />
               </button>
             </div>
           ) : (
@@ -119,54 +107,61 @@ export default function DashboardPage() {
               aria-label="Sign in or register an account"
               className="dashboard-auth-btn"
             >
-              <LogIn className="w-4 h-4" />
+              <LogIn className="dashboard-icon-sm" />
               <span>Sign In / Register</span>
             </button>
           )}
         </div>
       </header>
 
-      <h1 className="sr-only">RigScouter AI Hardware Watchlist &amp; Daily Digest Dashboard</h1>
+      {/* Compact Single-Row Workspace Header & View Switcher */}
+      <section className="dashboard-compact-bar" aria-labelledby="dashboard-title">
+        <div>
+          <h1 id="dashboard-title" className="dashboard-intro-title">
+            Hardware Watchlist &amp; Price Intelligence Workspace
+          </h1>
+          <p className="dashboard-intro-lead">
+            Autonomous multi-retailer pricing pipeline monitoring live Amazon and eBay offers, historical all-time-low benchmarks, and automated morning briefings.
+          </p>
+        </div>
 
-      {/* Navigation Tabs (WAI-ARIA Accessible Segmented Control) */}
-      <nav role="tablist" aria-label="Dashboard views navigation" className="dashboard-tab-nav">
-        <ul className="dashboard-tab-bar" role="presentation">
-          {[
-            { id: 'watchlist', label: 'Watchlist Tracker', icon: Bell, panelId: 'panel-watchlist' },
-            { id: 'digest', label: 'Daily Digest', icon: Sparkles, isAI: true, panelId: 'panel-digest' },
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <li key={tab.id} role="presentation">
-                <button
-                  role="tab"
-                  id={`tab-${tab.id}`}
-                  aria-selected={isActive}
-                  aria-controls={tab.panelId}
-                  tabIndex={isActive ? 0 : -1}
-                  data-state={isActive ? 'active' : 'inactive'}
-                  onClick={() => setActiveTab(tab.id as any)}
-                  className="dashboard-tab-btn"
-                >
-                  {isActive && (
-                    <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-cyan-500/10 to-blue-500/10 opacity-100" />
-                  )}
-                  <Icon className={`w-4 h-4 z-10 ${tab.isAI && !isActive ? 'text-purple-400 opacity-70' : 'z-10'}`} />
-                  <span className="z-10">{tab.label}</span>
-                  {tab.isAI && (
-                    <span className="z-10 ml-1.5 px-1.5 py-0.5 rounded-md bg-purple-500/20 text-purple-300 text-[9px] uppercase tracking-wider font-extrabold border border-purple-500/30">
-                      AI
-                    </span>
-                  )}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+        <nav role="tablist" aria-label="Dashboard views navigation" className="dashboard-tab-nav">
+          <ul className="dashboard-tab-bar" role="presentation">
+            {[
+              { id: 'watchlist', label: 'Watchlist Tracker', icon: Bell, panelId: 'panel-watchlist' },
+              { id: 'digest', label: 'Daily Digest', icon: Sparkles, isAI: true, panelId: 'panel-digest' },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <li key={tab.id} role="presentation">
+                  <button
+                    role="tab"
+                    id={`tab-${tab.id}`}
+                    aria-selected={isActive}
+                    aria-controls={tab.panelId}
+                    tabIndex={isActive ? 0 : -1}
+                    data-state={isActive ? 'active' : 'inactive'}
+                    onClick={() => setActiveTab(tab.id as any)}
+                    className="dashboard-tab-btn"
+                  >
+                    {isActive && <div className="dashboard-tab-glow" />}
+                    <Icon className={tab.isAI && !isActive ? 'dashboard-tab-icon-ai' : 'dashboard-tab-icon'} />
+                    <span className="dashboard-tab-label">{tab.label}</span>
+                    {tab.isAI && (
+                      <span className="dashboard-ai-badge">
+                        AI
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      </section>
 
-      {/* Dynamic Tab Panels with ARIA Attributes */}
+      {/* Dynamic Tab Panels */}
       <section
         id="panel-watchlist"
         role="tabpanel"
@@ -191,6 +186,69 @@ export default function DashboardPage() {
         )}
       </section>
 
+      {/* Collapsible 1-Line Architecture & Metric Reference Drawer (Closed by Default) */}
+      <details className="dashboard-ref-drawer">
+        <summary className="dashboard-ref-summary">
+          <span>Platform Architecture, Algorithmic Deal Scoring Reference &amp; Metric Glossary</span>
+          <span>Expand Reference</span>
+        </summary>
+        <div className="dashboard-ref-body">
+          <div className="dashboard-ref-grid">
+            <article className="dashboard-ref-card">
+              <h2 className="dashboard-ref-card-title">Continuous Multi-Retailer Scraping</h2>
+              <p className="dashboard-ref-card-text">
+                Autonomous workers poll Amazon All-Offers-Display (AOD) seller listings and eBay Browse API endpoints around the clock. Candidate listings are evaluated semantically by LLM analysis to verify exact model, capacity, form factor, and standalone condition.
+              </p>
+              <Link href="/methodology" className="dashboard-ref-link">
+                <span>Explore scraping pipeline</span>
+                <ExternalLink className="dashboard-icon-xs" />
+              </Link>
+            </article>
+
+            <article className="dashboard-ref-card">
+              <h2 className="dashboard-ref-card-title">0–100 Algorithmic Deal Scoring</h2>
+              <p className="dashboard-ref-card-text">
+                Every live offer is benchmarked against historical 90-day all-time-low records, cross-retailer price spreads, and manufacturer MSRP baselines to compute an objective 0 to 100 deal score index for custom desktop builders.
+              </p>
+              <Link href="/deal-scoring" className="dashboard-ref-link">
+                <span>Review scoring formula</span>
+                <ExternalLink className="dashboard-icon-xs" />
+              </Link>
+            </article>
+
+            <article className="dashboard-ref-card">
+              <h2 className="dashboard-ref-card-title">Multi-Channel Alert Dispatch</h2>
+              <p className="dashboard-ref-card-text">
+                When a tracked GPU, CPU, motherboard, memory kit, or NVMe SSD drops below your target price threshold, instant notifications trigger via Discord Webhooks alongside scheduled 08:00 UTC executive market briefings.
+              </p>
+              <Link href="/features" className="dashboard-ref-link">
+                <span>Inspect alert webhooks</span>
+                <ExternalLink className="dashboard-icon-xs" />
+              </Link>
+            </article>
+          </div>
+
+          <dl className="dashboard-glossary-grid">
+            <div className="dashboard-glossary-item">
+              <dt className="dashboard-glossary-term">All-Time Low (ATL)</dt>
+              <dd className="dashboard-glossary-def">The lowest verified in-stock checkout price recorded for a component across any tracked retailer.</dd>
+            </div>
+            <div className="dashboard-glossary-item">
+              <dt className="dashboard-glossary-term">Deal Score Index</dt>
+              <dd className="dashboard-glossary-def">Multi-factor rating from 0 to 100 measuring market arbitrage, historical volatility, and MSRP discount.</dd>
+            </div>
+            <div className="dashboard-glossary-item">
+              <dt className="dashboard-glossary-term">Historical Deltas</dt>
+              <dd className="dashboard-glossary-def">Rolling 24-hour, 7-day, and 30-day price movement trajectories isolating genuine discounts from artificial markups.</dd>
+            </div>
+            <div className="dashboard-glossary-item">
+              <dt className="dashboard-glossary-term">Row-Level Security</dt>
+              <dd className="dashboard-glossary-def">Database-enforced Supabase RLS policies isolating custom watchlists and alert thresholds to authenticated owners.</dd>
+            </div>
+          </dl>
+        </div>
+      </details>
+
       {/* Auth Modal */}
       <AuthModal
         isOpen={authModalOpen}
@@ -198,14 +256,21 @@ export default function DashboardPage() {
         onSuccess={(loggedUser) => setUser(loggedUser)}
       />
 
-      <footer className="py-4 px-2 border-t border-gray-800/60 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500" role="contentinfo">
-        <div className="flex items-center gap-2">
-          <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-          <span>RigScouter AI &copy; {new Date().getFullYear()}</span>
+      {/* Compact Semantic Footer */}
+      <footer className="dashboard-footer" role="contentinfo">
+        <div className="dashboard-footer-brand">
+          <Sparkles className="dashboard-icon-cyan" />
+          <span>RigScouter AI &bull; Autonomous PC Hardware Intelligence Engine &copy; {new Date().getFullYear()}</span>
         </div>
-        <div className="font-mono text-[11px] text-gray-500">
-          Real-time Amazon &amp; eBay Tracking
-        </div>
+        <nav aria-label="Footer documentation and legal navigation" className="dashboard-footer-nav">
+          <Link href="/" className="dashboard-footer-link">Home</Link>
+          <Link href="/features" className="dashboard-footer-link">Features</Link>
+          <Link href="/deal-scoring" className="dashboard-footer-link">Deal Scoring</Link>
+          <Link href="/methodology" className="dashboard-footer-link">Methodology</Link>
+          <Link href="/privacy" className="dashboard-footer-link">Privacy</Link>
+          <Link href="/terms" className="dashboard-footer-link">Terms</Link>
+          <Link href="/sitemap.xml" className="dashboard-footer-link">Sitemap</Link>
+        </nav>
       </footer>
     </main>
   );

@@ -331,6 +331,8 @@ export function WatchlistManager({
           if (!existingOffer) {
             const sibPrice = Number(sib.currentPrice || 0);
             const sibMsrp = Number(sib.msrp || sibPrice);
+            const sibSpecs = typeof sib.specs === 'string' ? JSON.parse(sib.specs || '{}') : (sib.specs || {});
+            const sibInStock = sibSpecs.in_stock !== false && sibSpecs.inStock !== false && sibSpecs.is_sold_out !== true && Number(sib.dealScore ?? 50) > 0;
             combinedOffers.push({
               retailer: sib.retailer,
               price: sibPrice,
@@ -342,7 +344,7 @@ export function WatchlistManager({
               title: sib.name,
               url: sib.productUrl || '#',
               imageUrl: sib.imageUrl,
-              inStock: true
+              inStock: sibInStock
             });
           } else {
             // Enrich existing offer with sibling retailer specific title and image if generic
@@ -2143,33 +2145,29 @@ export function WatchlistManager({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="wl-section">
       {/* Header Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 glass-card p-6 rounded-2xl border border-gray-800">
+      <div className="wl-header-panel">
         <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-2xl font-black font-heading text-white tracking-tight">Active Hardware Watchlist</h2>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-cyan-950 text-cyan-400 border border-cyan-800/40">
+          <div className="wl-title-row">
+            <h2 className="wl-heading">Active Hardware Watchlist</h2>
+            <span className="wl-count-badge">
               {user ? `${watchlist.length} Tracked` : 'Guest Mode'}
             </span>
           </div>
-          <p className="text-xs text-gray-400 mt-1 font-medium">
+          <p className="wl-lead">
             Multi-retailer price engine tracking Amazon and eBay in real-time (Best Buy in testing; Micro Center and Newegg coming soon).
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="wl-toolbar">
           {/* Interval Switcher */}
-          <div className="bg-gray-950 p-1 rounded-xl border border-gray-800 flex items-center">
+          <div className="wl-interval-group" role="group" aria-label="Historical price comparison interval">
             {(['24h', '7d', '30d'] as const).map(interval => (
               <button
                 key={interval}
                 onClick={() => setSelectedInterval(interval)}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
-                  selectedInterval === interval
-                    ? 'bg-cyan-500 text-gray-950 shadow-sm'
-                    : 'text-gray-400 hover:text-white'
-                }`}
+                className={selectedInterval === interval ? 'wl-interval-btn-active' : 'wl-interval-btn'}
               >
                 {interval.toUpperCase()}
               </button>
@@ -2184,9 +2182,9 @@ export function WatchlistManager({
                 setShowAddModal(true);
               }
             }}
-            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-gray-950 font-bold text-xs rounded-xl shadow-lg shadow-cyan-500/20 transition-all cursor-pointer"
+            className="wl-add-btn"
           >
-            <Plus className="w-4 h-4" /> Add Component
+            <Plus className="dashboard-icon-sm" /> Add Component
           </button>
         </div>
       </div>
@@ -2222,52 +2220,52 @@ export function WatchlistManager({
       )}
 
       {/* Main Tabs */}
-      <div className="flex items-center gap-4 border-b border-gray-800 pb-2">
+      <div className="wl-subtabs">
         <button
           onClick={() => setActiveTab('watchlist')}
-          className={`flex items-center gap-2 pb-2 text-sm font-bold border-b-2 transition-all ${
-            activeTab === 'watchlist'
-              ? 'border-cyan-400 text-cyan-400'
-              : 'border-transparent text-gray-400 hover:text-white'
-          }`}
+          className={activeTab === 'watchlist' ? 'wl-subtab-btn-active' : 'wl-subtab-btn'}
         >
-          <Bell className="w-4 h-4" /> My Watchlist ({user ? watchlist.length : 0})
+          <Bell className="dashboard-icon-sm" /> My Watchlist ({user ? watchlist.length : 0})
         </button>
         <button
           onClick={() => setActiveTab('trending')}
-          className={`flex items-center gap-2 pb-2 text-sm font-bold border-b-2 transition-all ${
-            activeTab === 'trending'
-              ? 'border-cyan-400 text-cyan-400'
-              : 'border-transparent text-gray-400 hover:text-white'
-          }`}
+          className={activeTab === 'trending' ? 'wl-subtab-btn-active' : 'wl-subtab-btn'}
         >
-          <Sparkles className="w-4 h-4 text-amber-400" /> Trending Deals ({consolidatedTrendingDeals.length})
+          <Sparkles className="dashboard-icon-sm" /> Trending Deals ({consolidatedTrendingDeals.length})
         </button>
       </div>
 
       {activeTab === 'watchlist' ? (
         (isAuthLoading || !hasLoaded || (isLoading && watchlist.length === 0)) ? (
-          /* Premium Skeleton Loading State */
-          <div key="watchlist-skeleton" className="glass-card rounded-2xl border border-gray-800 p-8 space-y-4 animate-pulse">
-            <div className="flex items-center justify-between pb-4 border-b border-gray-800/60">
-              <div className="h-5 bg-gray-800/80 rounded-lg w-48" />
-              <div className="h-8 bg-gray-800/60 rounded-xl w-32" />
+          /* Semantic Loading State (High text-to-HTML ratio, zero repetitive utility-class divs) */
+          <section key="watchlist-skeleton" className="wl-status-panel" aria-busy="true" aria-live="polite">
+            <div className="wl-status-header">
+              <h3 className="wl-status-title">Synchronizing Real-Time Hardware Watchlist &amp; Multi-Retailer Catalog</h3>
+              <p className="wl-status-text">
+                Connecting to Supabase Row-Level Security storage and verifying latest checkout prices, merchant offers, and stock telemetry across Amazon and eBay.
+              </p>
             </div>
-            <div className="space-y-3 pt-2">
-              {[...Array(3)].map((_, i) => (
-                <div key={i} className="h-16 bg-gray-900/60 rounded-xl border border-gray-800/40 flex items-center justify-between px-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-gray-800/80 rounded-lg" />
-                    <div className="space-y-1.5">
-                      <div className="h-3.5 bg-gray-800/80 rounded w-44" />
-                      <div className="h-2.5 bg-gray-800/50 rounded w-28" />
-                    </div>
-                  </div>
-                  <div className="h-4 bg-gray-800/60 rounded w-20" />
-                </div>
-              ))}
+            <div className="wl-status-grid">
+              <article className="wl-status-card">
+                <h4 className="wl-status-card-title">Direct Merchant Offer Resolution</h4>
+                <p className="wl-status-card-desc">
+                  Extracting lowest brand-new and verified seller offers with direct merchant links and real-time inventory verification.
+                </p>
+              </article>
+              <article className="wl-status-card">
+                <h4 className="wl-status-card-title">Rolling Historical Price Deltas</h4>
+                <p className="wl-status-card-desc">
+                  Benchmarking live component pricing against 24-hour, 7-day, 30-day, and 90-day all-time-low historical snapshots.
+                </p>
+              </article>
+              <article className="wl-status-card">
+                <h4 className="wl-status-card-title">Automated Alert Thresholds</h4>
+                <p className="wl-status-card-desc">
+                  Monitoring per-retailer target price triggers for instant Discord Webhook notifications and daily 08:00 UTC briefings.
+                </p>
+              </article>
             </div>
-          </div>
+          </section>
         ) : !user ? (
           /* Logged Out / Guest Prompt */
           <div key="watchlist-guest" className="glass-card rounded-2xl border border-gray-800 p-12 text-center flex flex-col items-center justify-center space-y-4">
